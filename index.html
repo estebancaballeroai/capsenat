@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1f3a">
+  <meta name="description" content="Application locale de pilotage d’une campagne sénatoriale dans le Haut-Rhin : territoire, équipe, visites, agenda, RETEX, documents et exports.">
+  <title>Cap Sénat 68 — V1.0</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">SÉNATORIALES 2026 · HAUT-RHIN</p>
+        <h1>Cap Sénat 68</h1>
+      </div>
+      <div class="save-state" title="Toutes les saisies sont enregistrées localement">
+        <i id="saveDot"></i><span id="saveLabel">Local</span>
+      </div>
+      <button class="icon-btn guide-shortcut" data-nav="guide" type="button" aria-label="Ouvrir le guide" title="Guide de l’application">?</button>
+      <button id="installBtn" class="icon-btn hidden" type="button" aria-label="Installer l'application">＋</button>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section id="view-home" class="view active" data-view="home">
+        <div class="local-banner"><span>🔒</span><div><strong>Données locales et autosauvegardées</strong><small>Les saisies restent dans ce navigateur. Aucun compte, aucun serveur, aucun fichier nominatif imposé.</small></div></div>
+
+        <div class="hero-card">
+          <div>
+            <span class="badge">Scrutin le 27 septembre 2026</span>
+            <h2><span id="daysLeft">—</span> jours pour couvrir le territoire</h2>
+            <p>Territoire, équipe, visites partagées, agenda, échanges non nominatifs, RETEX et documents de campagne.</p>
+          </div>
+          <div class="hero-ring" aria-label="Progression des communes visitées">
+            <svg viewBox="0 0 120 120" role="img">
+              <circle class="ring-bg" cx="60" cy="60" r="49"></circle>
+              <circle id="progressRing" class="ring-value" cx="60" cy="60" r="49"></circle>
+            </svg>
+            <strong id="progressPct">0%</strong>
+            <small>visitées</small>
+          </div>
+        </div>
+
+        <div class="stats-grid stats-grid-6">
+          <article class="stat-card"><span>Communes</span><strong id="statTotal">—</strong><small>dans la base</small></article>
+          <article class="stat-card"><span>Planifiées</span><strong id="statPlanned">0</strong><small>à venir</small></article>
+          <article class="stat-card"><span>Visitées</span><strong id="statVisited">0</strong><small>terminées</small></article>
+          <article class="stat-card"><span>Échanges</span><strong id="statExchanges">0</strong><small>enregistrés</small></article>
+          <article class="stat-card"><span>7 derniers jours</span><strong id="statWeekExchanges">0</strong><small>échanges</small></article>
+          <article class="stat-card"><span>Notes RETEX</span><strong id="statRetex">0</strong><small>enseignements</small></article>
+          <article class="stat-card team-stat"><span>Candidats</span><strong id="statCandidates">0</strong><small>dans la liste</small></article>
+          <article class="stat-card team-stat"><span>Visites à attribuer</span><strong id="statUnassigned">0</strong><small>mode collectif</small></article>
+        </div>
+
+        <div class="dashboard-grid">
+          <section class="panel chart-panel">
+            <div class="section-head"><div><p class="eyebrow">COUVERTURE</p><h3>État des communes</h3></div><span id="coverageLabel" class="date-pill">0 / 0</span></div>
+            <div id="coverageBars" class="stacked-chart" aria-label="Répartition des statuts des communes"></div>
+            <div id="sectorProgress" class="mini-progress-list"></div>
+          </section>
+          <section class="panel chart-panel">
+            <div class="section-head"><div><p class="eyebrow">ACTIVITÉ</p><h3>Échanges par type</h3></div><span id="exchangeTotalLabel" class="date-pill">0</span></div>
+            <div id="exchangeTypeChart" class="bar-chart"></div>
+          </section>
+        </div>
+
+        <section class="panel chart-panel">
+          <div class="section-head"><div><p class="eyebrow">RYTHME</p><h3>Échanges sur 14 jours</h3></div><span class="muted">quantité déclarée</span></div>
+          <svg id="activityChart" class="activity-chart" viewBox="0 0 760 220" preserveAspectRatio="none" aria-label="Activité des échanges sur 14 jours"></svg>
+        </section>
+
+        <section id="homeTeamPanel" class="panel chart-panel team-only hidden">
+          <div class="section-head"><div><p class="eyebrow">RÉPARTITION COLLECTIVE</p><h3>Visites par candidat</h3></div><button class="mini-btn" data-nav="team" type="button">Gérer l’équipe</button></div>
+          <div id="candidateWorkloadChart" class="candidate-workload"></div>
+          <div id="unassignedHome" class="attention-list"></div>
+        </section>
+
+        <section class="panel">
+          <div class="section-head">
+            <div><p class="eyebrow">PROCHAINE ÉTAPE</p><h3 id="nextDeadlineTitle">Chargement…</h3></div>
+            <span id="nextDeadlineBadge" class="date-pill">—</span>
+          </div>
+          <p id="nextDeadlineText" class="muted"></p>
+          <button class="text-btn" data-nav="rules" type="button">Voir les règles et échéances →</button>
+        </section>
+
+        <div class="dashboard-grid">
+          <section class="panel">
+            <div class="section-head"><div><p class="eyebrow">À VENIR</p><h3>Agenda</h3></div><button class="mini-btn" data-nav="agenda" type="button">Ajouter</button></div>
+            <div id="homeAgenda" class="compact-list"></div>
+          </section>
+          <section class="panel">
+            <div class="section-head"><div><p class="eyebrow">CARNET</p><h3>Derniers RETEX</h3></div><button class="mini-btn" data-nav="journal" type="button">Écrire</button></div>
+            <div id="homeRetex" class="compact-list"></div>
+          </section>
+        </div>
+
+        <section class="panel quick-actions quick-actions-4">
+          <button data-nav="territory" type="button"><span>◎</span><b>Territoire</b><small>Marquer les communes</small></button>
+          <button data-nav="journal" type="button"><span>✎</span><b>Noter un échange</b><small>Sans fiche nominative</small></button>
+          <button data-nav="route" type="button"><span>↗</span><b>Créer une tournée</b><small>Ordre automatique</small></button>
+          <button data-nav="documents" type="button"><span>▤</span><b>Générer un document</b><small>Word ou Excel</small></button>
+          <button data-nav="team" type="button"><span>◆</span><b>Notre liste</b><small>Candidats et répartition</small></button>
+        </section>
+      </section>
+
+      <section id="view-territory" class="view" data-view="territory">
+        <div class="page-title">
+          <div><p class="eyebrow">COUVERTURE TERRITORIALE</p><h2>Communes du Haut-Rhin</h2></div>
+          <button id="refreshCommunesBtn" class="icon-btn" type="button" title="Actualiser les données publiques">↻</button>
+        </div>
+        <div class="notice">Un clic sur le statut suffit. Aucune donnée nominative n’est demandée.</div>
+        <div class="toolbar">
+          <label class="search-box"><span>⌕</span><input id="communeSearch" type="search" placeholder="Rechercher une commune"></label>
+          <select id="statusFilter" aria-label="Filtrer par statut">
+            <option value="all">Tous les statuts</option><option value="todo">À faire</option><option value="planned">Planifiées</option><option value="visited">Visitées</option>
+          </select>
+          <select id="sectorFilter" aria-label="Filtrer par secteur"><option value="all">Tous les secteurs</option></select>
+        </div>
+        <div class="map-card">
+          <div class="map-legend"><span><i class="dot todo"></i>À faire</span><span><i class="dot planned"></i>Planifiée</span><span><i class="dot visited"></i>Visitée</span></div>
+          <svg id="territoryMap" viewBox="0 0 400 540" aria-label="Carte schématique des communes du Haut-Rhin"></svg>
+        </div>
+        <div class="list-head"><strong id="communeCount">0 commune</strong><span class="muted">Touchez le statut pour avancer</span></div>
+        <div id="communeList" class="commune-list"></div>
+      </section>
+
+
+      <section id="view-team" class="view" data-view="team">
+        <div class="page-title"><div><p class="eyebrow">ORGANISATION COLLECTIVE</p><h2>Notre liste et les visites</h2></div><span class="date-pill">Facultatif</span></div>
+        <div class="local-banner"><span>🇫🇷</span><div><strong>Mode collectif facultatif</strong><small>Ajoutez uniquement les candidats de votre propre liste. Aucune donnée sur les grands électeurs n’est demandée. Les informations restent sur cet appareil.</small></div></div>
+
+        <section class="panel form-panel">
+          <div class="setting-row"><div><b>Activer le mode liste collective</b><small>Affiche l’attribution des visites et les feuilles de route par candidat.</small></div><label class="switch"><input id="teamModeToggle" type="checkbox"><span></span></label></div>
+          <label>Nom de la liste<input id="listNameInput" placeholder="Ex. Pour le Haut-Rhin, avec les communes"></label>
+        </section>
+
+        <div id="teamModeContent" class="team-only hidden">
+          <div class="dashboard-grid">
+            <section class="panel form-panel">
+              <div class="section-head"><div><p class="eyebrow">COMPOSITION</p><h3 id="candidateFormTitle">Ajouter un candidat</h3></div><span id="candidateCountBadge" class="date-pill">0 / 6</span></div>
+              <form id="candidateForm">
+                <input id="candidateId" type="hidden">
+                <div class="field-grid field-grid-3">
+                  <label>Position<input id="candidatePosition" type="number" min="1" max="6" value="1" required></label>
+                  <label>Nom et prénom<input id="candidateName" required placeholder="Nom du candidat"></label>
+                  <label>Rôle dans la campagne<input id="candidateRole" placeholder="Tête de liste, territoire, communication…"></label>
+                  <label>Secteur privilégié<select id="candidateSector"><option value="">Tous secteurs</option></select></label>
+                  <label class="span-2">Disponibilités / repères<input id="candidateAvailability" placeholder="Ex. soirées, samedi matin, secteur de Colmar"></label>
+                </div>
+                <div class="button-row"><button id="cancelCandidateEditBtn" class="secondary-btn hidden" type="button">Annuler</button><button class="primary-btn" type="submit">Enregistrer le candidat</button></div>
+              </form>
+            </section>
+            <section class="panel">
+              <div class="section-head"><div><p class="eyebrow">CHARGE TERRAIN</p><h3>Répartition des visites</h3></div><span id="teamUnassignedBadge" class="date-pill">0 non attribuée</span></div>
+              <div id="teamWorkloadChart" class="candidate-workload"></div>
+            </section>
+          </div>
+
+          <section class="panel">
+            <div class="section-head"><div><p class="eyebrow">LISTE</p><h3>Candidats enregistrés</h3></div><span class="muted">Six candidats pour quatre sièges</span></div>
+            <div id="candidateList" class="candidate-list"></div>
+          </section>
+
+          <section class="panel">
+            <div class="section-head"><div><p class="eyebrow">RÉPARTITION RAPIDE</p><h3>Visites planifiées</h3></div><span class="muted">Touchez les candidats pour attribuer ou retirer</span></div>
+            <div id="visitAssignmentList" class="assignment-list"></div>
+          </section>
+
+          <section class="panel form-panel">
+            <div class="section-head"><div><p class="eyebrow">MA JOURNÉE</p><h3>Feuille de route individuelle</h3></div><span class="date-pill">Partager</span></div>
+            <div class="field-grid">
+              <label>Candidat<select id="dayCandidateSelect"></select></label>
+              <label>Date<input id="dayDate" type="date"></label>
+            </div>
+            <div id="dayMissionList" class="mission-list"></div>
+            <div class="button-row"><button id="shareDayBtn" class="primary-btn" type="button">Partager la journée</button><button id="downloadDayWordBtn" class="secondary-btn" type="button">Exporter Word</button></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="view-journal" class="view" data-view="journal">
+        <div class="page-title"><div><p class="eyebrow">CARNET DE CAMPAGNE</p><h2>Échanges et RETEX</h2></div><span class="date-pill">Autosauvegarde</span></div>
+        <div class="notice">Le carnet est volontairement non nominatif : territoire, type d’échange, sujet, constat et suites. Les brouillons sont enregistrés à chaque saisie.</div>
+
+        <div class="subtabs">
+          <button class="active" data-journal-tab="exchange" type="button">Nouvel échange</button>
+          <button data-journal-tab="retex" type="button">Nouvelle note RETEX</button>
+          <button data-journal-tab="history" type="button">Historique</button>
+        </div>
+
+        <section id="journal-exchange" class="journal-pane active">
+          <section class="panel form-panel">
+            <div class="section-head"><h3 id="exchangeFormTitle">Enregistrer un échange</h3><button id="cancelExchangeEditBtn" class="text-btn hidden" type="button">Annuler la modification</button></div>
+            <form id="exchangeForm">
+              <input id="exchangeId" type="hidden">
+              <div class="field-grid field-grid-3">
+                <label>Date<input id="exchangeDate" type="date" required></label>
+                <label>Territoire<select id="exchangeSector"></select></label>
+                <label>Type<select id="exchangeType"><option>Visite de commune</option><option>Réunion territoriale</option><option>Échange téléphonique</option><option>Échange informel</option><option>Événement public</option><option>Réunion d’équipe</option><option>Autre</option></select></label>
+                <label>Thème<select id="exchangeTheme"><option>Collectivités et finances locales</option><option>Services publics</option><option>Économie et emploi</option><option>Transition écologique</option><option>Mobilités</option><option>Santé et solidarités</option><option>Sécurité</option><option>Europe et transfrontalier</option><option>Organisation de campagne</option><option>Autre</option></select></label>
+                <label>Nombre d’échanges<input id="exchangeQuantity" type="number" min="1" max="999" value="1"></label>
+                <label>Qualité ressentie<select id="exchangeQuality"><option value="1">1 · Difficile</option><option value="2">2 · Mitigée</option><option value="3" selected>3 · Correcte</option><option value="4">4 · Positive</option><option value="5">5 · Très positive</option></select></label>
+              </div>
+              <label>Note rapide<textarea id="exchangeNote" rows="4" placeholder="Sujets évoqués, questions récurrentes, points à approfondir…"></textarea></label>
+              <label>Suite à donner<textarea id="exchangeFollowUp" rows="3" placeholder="Document à préparer, secteur à revisiter, thème à intégrer…"></textarea></label>
+              <div class="draft-hint"><span id="exchangeDraftStatus">Brouillon local prêt</span><button id="clearExchangeDraftBtn" class="text-btn" type="button">Vider</button></div>
+              <button class="primary-btn wide" type="submit">Enregistrer l’échange</button>
+            </form>
+          </section>
+        </section>
+
+        <section id="journal-retex" class="journal-pane">
+          <section class="panel form-panel">
+            <div class="section-head"><h3 id="retexFormTitle">Ajouter une note RETEX</h3><button id="cancelRetexEditBtn" class="text-btn hidden" type="button">Annuler la modification</button></div>
+            <form id="retexForm">
+              <input id="retexId" type="hidden">
+              <div class="field-grid field-grid-3">
+                <label>Date<input id="retexDate" type="date" required></label>
+                <label>Catégorie<select id="retexCategory"><option>Terrain</option><option>Message et argumentaire</option><option>Organisation</option><option>Agenda et logistique</option><option>Communication</option><option>Stratégie territoriale</option><option>Juridique et conformité</option><option>Autre</option></select></label>
+                <label>Territoire<select id="retexSector"></select></label>
+              </div>
+              <label>Titre<input id="retexTitle" required placeholder="Ex. Les réunions courtes fonctionnent mieux en soirée"></label>
+              <label>Constat / situation<textarea id="retexContext" rows="5" placeholder="Ce qui s’est passé, sans mentionner de données personnelles inutiles…"></textarea></label>
+              <label>Enseignement<textarea id="retexLesson" rows="4" placeholder="Ce que la campagne doit retenir ou modifier…"></textarea></label>
+              <label>Actions décidées<textarea id="retexActions" rows="4" placeholder="Actions concrètes, responsable, échéance éventuelle…"></textarea></label>
+              <label>Mots-clés<input id="retexTags" placeholder="terrain, argumentaire, Sundgau"></label>
+              <div class="draft-hint"><span id="retexDraftStatus">Brouillon local prêt</span><button id="clearRetexDraftBtn" class="text-btn" type="button">Vider</button></div>
+              <button class="primary-btn wide" type="submit">Enregistrer la note RETEX</button>
+            </form>
+          </section>
+        </section>
+
+        <section id="journal-history" class="journal-pane">
+          <div class="toolbar journal-toolbar">
+            <label class="search-box"><span>⌕</span><input id="journalSearch" type="search" placeholder="Rechercher dans le carnet"></label>
+            <select id="journalKindFilter"><option value="all">Tout le carnet</option><option value="exchange">Échanges</option><option value="retex">RETEX</option></select>
+            <select id="journalSectorFilter"><option value="all">Tous les territoires</option></select>
+          </div>
+          <div id="journalHistoryList" class="journal-list"></div>
+        </section>
+      </section>
+
+      <section id="view-agenda" class="view" data-view="agenda">
+        <div class="page-title"><div><p class="eyebrow">CALENDRIER DE CAMPAGNE</p><h2>Agenda</h2></div><button id="exportIcsBtn" class="mini-btn" type="button">Exporter .ics</button></div>
+        <section class="panel form-panel">
+          <div class="section-head"><h3 id="eventFormTitle">Ajouter une action</h3><button id="cancelEventEditBtn" class="text-btn hidden" type="button">Annuler la modification</button></div>
+          <form id="eventForm">
+            <input id="eventId" type="hidden">
+            <div class="field-grid">
+              <label>Intitulé<input id="eventTitle" required placeholder="Réunion territoriale"></label>
+              <label>Type<select id="eventType"><option>Visite</option><option>Réunion</option><option>Déplacement</option><option>Échéance interne</option><option>Communication</option><option>Autre</option></select></label>
+              <label>Date<input id="eventDate" required type="date"></label>
+              <label>Heure<input id="eventTime" type="time" value="18:00"></label>
+            </div>
+            <label>Lieu ou secteur<input id="eventLocation" placeholder="Colmar, Sundgau, m2A…"></label>
+            <label>Préparation / objectif<textarea id="eventNote" rows="3" placeholder="Objectif, document à emporter, point à traiter…"></textarea></label>
+            <div id="eventCandidateBlock" class="candidate-picker-block team-only hidden"><span class="field-label">Candidats affectés <small>(facultatif)</small></span><div id="eventCandidatePicker" class="candidate-picker"></div></div>
+            <div class="draft-hint"><span id="eventDraftStatus">Brouillon local prêt</span><button id="clearEventDraftBtn" class="text-btn" type="button">Vider</button></div>
+            <button id="eventSubmitBtn" class="primary-btn wide" type="submit">Ajouter à l’agenda</button>
+          </form>
+        </section>
+        <div class="agenda-tabs"><button class="active" data-agenda-filter="future">À venir</button><button data-agenda-filter="past">Passées</button><button data-agenda-filter="all">Toutes</button></div>
+        <div id="agendaList" class="agenda-list"></div>
+      </section>
+
+      <section id="view-tools" class="view" data-view="tools">
+        <div class="page-title"><div><p class="eyebrow">BOÎTE À OUTILS</p><h2>Outils de campagne</h2></div></div>
+        <div class="tool-grid">
+          <button class="tool-card" data-nav="route" type="button"><span>↗</span><div><b>Générateur de tournée</b><small>Ordonner les communes et ajouter la tournée à l’agenda.</small></div></button>
+          <button class="tool-card" data-nav="simulator" type="button"><span>▦</span><div><b>Simulateur de sièges</b><small>Appliquer la méthode de la plus forte moyenne.</small></div></button>
+          <button class="tool-card" data-nav="documents" type="button"><span>▤</span><div><b>Documents et exports</b><small>Word, Excel, imports locaux et rapports.</small></div></button>
+          <button class="tool-card" data-nav="rules" type="button"><span>§</span><div><b>Règles et échéances</b><small>Repères officiels et liens utiles.</small></div></button>
+          <button class="tool-card" data-nav="team" type="button"><span>◆</span><div><b>Notre liste</b><small>Candidats, attribution et feuilles de route.</small></div></button>
+          <button class="tool-card" data-nav="guide" type="button"><span>?</span><div><b>Guide de l’application</b><small>Prise en main, données locales et partage.</small></div></button>
+          <button class="tool-card" data-nav="settings" type="button"><span>⚙</span><div><b>Sauvegarde locale</b><small>Snapshots, import JSON et restauration.</small></div></button>
+        </div>
+      </section>
+
+      <section id="view-route" class="view" data-view="route">
+        <div class="page-title"><div><p class="eyebrow">ORGANISATION TERRAIN</p><h2>Générateur de tournée</h2></div><button class="mini-btn" data-nav="tools" type="button">Retour</button></div>
+        <section id="routeFormPanel" class="panel form-panel">
+          <div class="field-grid">
+            <label>Départ<select id="routeStart"></select></label>
+            <label>Date<input id="routeDate" type="date"></label>
+            <label>Heure de départ<input id="routeTime" type="time" value="09:00"></label>
+            <label>Durée par étape<select id="routeDuration"><option value="30">30 min</option><option value="45" selected>45 min</option><option value="60">1 h</option><option value="90">1 h 30</option></select></label>
+          </div>
+          <label>Communes à intégrer <span class="muted">(2 à 12)</span><div class="picker-row"><input id="routeCommuneSearch" type="search" placeholder="Saisir une commune"><button id="addRouteCommuneBtn" class="primary-btn" type="button">Ajouter</button></div></label>
+          <div id="routeSelected" class="chip-list"></div>
+          <div id="routeCandidateBlock" class="candidate-picker-block team-only hidden"><span class="field-label">Candidats affectés <small>(facultatif)</small></span><div id="routeCandidatePicker" class="candidate-picker"></div></div>
+          <button id="generateRouteBtn" class="primary-btn wide" type="button">Générer l’ordre de tournée</button>
+        </section>
+        <section id="routeResultPanel" class="panel hidden">
+          <div class="section-head"><div><p class="eyebrow">PROPOSITION</p><h3>Ordre optimisé</h3></div><span id="routeDistance" class="date-pill"></span></div>
+          <ol id="routeResult" class="route-list"></ol>
+          <div class="button-row"><button id="saveRouteBtn" class="primary-btn" type="button">Ajouter à l’agenda</button><button id="copyRouteBtn" class="secondary-btn" type="button">Partager / copier</button></div>
+        </section>
+      </section>
+
+      <section id="view-simulator" class="view" data-view="simulator">
+        <div class="page-title"><div><p class="eyebrow">OUTIL MATHÉMATIQUE</p><h2>Simulateur de sièges</h2></div><button class="mini-btn" data-nav="tools" type="button">Retour</button></div>
+        <div class="notice warning">Simulation indicative à partir des voix saisies. Elle ne constitue pas une prévision électorale.</div>
+        <section class="panel"><div id="simRows" class="sim-rows"></div><button id="addListBtn" class="secondary-btn wide" type="button">＋ Ajouter une liste</button><button id="runSimulationBtn" class="primary-btn wide" type="button">Répartir les 4 sièges</button></section>
+        <section id="simResultPanel" class="panel hidden"><div class="section-head"><div><p class="eyebrow">RÉSULTAT</p><h3>Répartition à la plus forte moyenne</h3></div><span id="simTotalVotes" class="date-pill"></span></div><div id="simResult" class="result-bars"></div><details><summary>Voir le détail des quotients</summary><div id="quotientTable" class="table-wrap"></div></details></section>
+      </section>
+
+      <section id="view-documents" class="view" data-view="documents">
+        <div class="page-title"><div><p class="eyebrow">DOCUMENTS DE CAMPAGNE</p><h2>Imports, Word et Excel</h2></div><button class="mini-btn" data-nav="tools" type="button">Retour</button></div>
+        <div class="local-banner"><span>🔐</span><div><strong>Traitement local</strong><small>Les documents sont lus dans le navigateur. Seul le texte extrait est conservé localement ; aucun fichier n’est téléversé.</small></div></div>
+
+        <div class="dashboard-grid documents-grid">
+          <section class="panel form-panel">
+            <h3>Importer un document</h3>
+            <p class="muted">Formats : DOCX, DOC/RTF texte, TXT, MD, CSV, JSON et XLSX. Taille recommandée : moins de 5 Mo.</p>
+            <label class="drop-zone" id="documentDropZone">Déposer un fichier ici ou sélectionner<input id="documentImportInput" type="file" accept=".docx,.doc,.rtf,.txt,.md,.csv,.json,.xlsx,.xls,.html,.htm"></label>
+            <div id="documentImportStatus" class="muted"></div>
+          </section>
+          <section class="panel form-panel">
+            <h3>Exporter les données</h3>
+            <p class="muted">Le classeur Excel comprend territoire, agenda, échanges, RETEX et indicateurs.</p>
+            <div class="button-stack"><button id="exportExcelBtn" class="primary-btn wide" type="button">Exporter vers Excel (.xls)</button><button id="exportCsvBtn" class="secondary-btn wide" type="button">Exporter le carnet (.csv)</button><button id="exportIcsBtn2" class="secondary-btn wide" type="button">Exporter l’agenda (.ics)</button></div>
+          </section>
+        </div>
+
+        <section id="reportFormPanel" class="panel form-panel">
+          <div class="section-head"><div><p class="eyebrow">GÉNÉRATEUR</p><h3>Créer un document Word</h3></div><span class="date-pill">.doc</span></div>
+          <div class="field-grid field-grid-3">
+            <label>Document<select id="reportType"><option value="campaign">Rapport de campagne</option><option value="weekly">Brief hebdomadaire</option><option value="retex">Synthèse RETEX</option><option value="territory">Bilan territorial</option><option value="agenda">Feuille de route agenda</option><option value="journal">Carnet de campagne complet</option><option value="team">Planning de la liste</option><option value="candidate">Feuille de route d’un candidat</option></select></label>
+            <label>Du<input id="reportStart" type="date"></label>
+            <label>Au<input id="reportEnd" type="date"></label>
+          </div>
+          <label id="reportCandidateLabel" class="team-only hidden">Candidat concerné<select id="reportCandidate"></select></label>
+          <label>Titre personnalisé<input id="reportTitle" placeholder="Rapport de campagne — Haut-Rhin"></label>
+          <label>Introduction / message<textarea id="reportIntro" rows="3" placeholder="Optionnel : objectif de la note ou message d’introduction…"></textarea></label>
+          <div class="check-grid"><label><input id="reportIncludeStats" type="checkbox" checked> Indicateurs</label><label><input id="reportIncludeAgenda" type="checkbox" checked> Agenda</label><label><input id="reportIncludeExchanges" type="checkbox" checked> Échanges</label><label><input id="reportIncludeRetex" type="checkbox" checked> RETEX</label></div>
+          <div class="button-row"><button id="previewReportBtn" class="secondary-btn" type="button">Prévisualiser</button><button id="downloadWordBtn" class="primary-btn" type="button">Télécharger Word</button></div>
+        </section>
+
+        <section id="reportPreviewPanel" class="panel hidden"><div class="section-head"><h3>Prévisualisation</h3><button id="closePreviewBtn" class="text-btn" type="button">Fermer</button></div><article id="reportPreview" class="document-preview"></article></section>
+
+        <section class="panel">
+          <div class="section-head"><div><p class="eyebrow">BIBLIOTHÈQUE LOCALE</p><h3>Documents importés</h3></div><span id="documentCount" class="date-pill">0</span></div>
+          <div id="documentList" class="document-list"></div>
+        </section>
+      </section>
+
+      <section id="view-rules" class="view" data-view="rules">
+        <div class="page-title"><div><p class="eyebrow">REPÈRES OFFICIELS</p><h2>Règles et échéances</h2></div><button class="mini-btn" data-nav="tools" type="button">Retour</button></div>
+        <section class="rules-hero"><strong>4 sièges</strong><span>Scrutin proportionnel de liste à un tour · plus forte moyenne · sans panachage ni vote préférentiel.</span></section>
+        <section class="panel"><h3>À retenir</h3><div class="rule-grid"><article><b>Circonscription</b><p>Le département du Haut-Rhin forme une circonscription sénatoriale unique.</p></article><article><b>Liste</b><p>Six candidats pour quatre sièges, avec alternance femme-homme ou homme-femme.</p></article><article><b>Vote</b><p>Les sièges sont attribués selon l’ordre de présentation de chaque liste.</p></article><article><b>Scrutin</b><p>Dimanche 27 septembre 2026 au collège électoral sénatorial.</p></article></div></section>
+        <section class="panel"><h3>Calendrier officiel</h3><div id="timeline" class="timeline"></div></section>
+        <section class="panel"><h3>Liens utiles</h3><div class="link-list"><a href="https://www.haut-rhin.gouv.fr/Actions-de-l-Etat/Elections-Elus/Elections-Senatoriales-2026" target="_blank" rel="noopener"><span>Préfecture du Haut-Rhin</span><small>Calendrier, candidatures, collège électoral</small></a><a href="https://senatoriales2026.senat.fr/departement/68-haut-rhin" target="_blank" rel="noopener"><span>Sénat — Haut-Rhin</span><small>Mode de scrutin et résultats</small></a><a href="https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006070239/LEGISCTA000006134762/" target="_blank" rel="noopener"><span>Code électoral</span><small>Articles relatifs à l’élection des sénateurs</small></a><a href="https://cnccfp.fr/resources/guide-a-lusage-des-candidats-aux-elections-et-de-leur-mandataire-edition-2026/" target="_blank" rel="noopener"><span>CNCCFP</span><small>Guide candidat et mandataire 2026</small></a><a href="https://www.cnil.fr/fr/communication-politique-les-regles-pour-lutilisation-de-donnees-personnelles" target="_blank" rel="noopener"><span>CNIL</span><small>Communication politique et données personnelles</small></a></div></section>
+        <div class="legal-note">Cette application est un outil d’organisation. Les textes officiels et instructions de la préfecture restent seuls opposables.</div>
+      </section>
+
+
+      <section id="view-guide" class="view" data-view="guide">
+        <div class="page-title"><div><p class="eyebrow">AIDE PERMANENTE</p><h2>Guide de Cap Sénat 68</h2></div><span class="date-pill">V1.0</span></div>
+        <section class="guide-hero"><div><span class="badge">Application locale</span><h3>Organiser la campagne sans créer un fichier nominatif des grands électeurs</h3><p>Cap Sénat 68 suit les communes, les visites, l’équipe, l’agenda et les enseignements de campagne. Toutes les saisies sont automatiquement conservées dans le navigateur utilisé.</p></div></section>
+        <div class="guide-grid">
+          <article class="panel guide-card"><span>1</span><h3>Commencer</h3><p>Dans <b>Territoire</b>, passez les communes de « À faire » à « Planifiée », puis « Visitée ». Utilisez le tableau de bord pour repérer les secteurs moins couverts.</p></article>
+          <article class="panel guide-card"><span>2</span><h3>Planifier</h3><p>Ajoutez les visites dans <b>Agenda</b> ou créez une tournée. Les brouillons sont enregistrés dès la saisie, même avant validation du formulaire.</p></article>
+          <article class="panel guide-card"><span>3</span><h3>Capitaliser</h3><p>Le <b>Carnet</b> conserve des échanges non nominatifs et des RETEX : faits observés, enseignements, décisions et actions à mener.</p></article>
+          <article class="panel guide-card"><span>4</span><h3>Travailler en liste</h3><p>Le mode collectif est facultatif. Ajoutez les six candidats, attribuez les visites et partagez une journée ou une mission par le menu de partage du téléphone.</p></article>
+        </div>
+        <section class="panel"><h3>Fonctionnement des données locales</h3><div class="rule-grid"><article><b>Autosauvegarde</b><p>Chaque saisie et chaque modification sont enregistrées dans le stockage local du navigateur.</p></article><article><b>Pas de serveur</b><p>L’application n’envoie pas vos données à GitHub ni à un service distant. GitHub Pages ne sert que les fichiers de l’application.</p></article><article><b>Sauvegarde manuelle</b><p>Exportez régulièrement le fichier JSON complet, surtout avant de changer de téléphone ou de navigateur.</p></article><article><b>Documents importés</b><p>Le texte est extrait localement. Les fichiers originaux ne sont pas téléversés.</p></article></div></section>
+        <section class="panel"><h3>Partager une visite</h3><ol class="guide-steps"><li>Créez ou modifiez une visite dans l’agenda.</li><li>Attribuez un ou plusieurs candidats si le mode collectif est activé.</li><li>Dans la liste des actions, utilisez <b>Partager</b>. Sur téléphone, le menu système permet notamment WhatsApp, e-mail ou messagerie.</li><li>À défaut de partage système, le texte de mission est copié dans le presse-papiers.</li></ol></section>
+        <section class="panel"><h3>Exports et documents</h3><p>Le module Documents produit un classeur Excel, le carnet CSV, l’agenda ICS et plusieurs documents Word : rapport de campagne, brief hebdomadaire, bilan territorial, planning de la liste ou feuille de route individuelle.</p></section>
+        <section class="panel"><h3>Règle de mise à jour</h3><p>À chaque montée de version, Cap Sénat 68 doit mettre à jour simultanément : l’écran de bienvenue, le résumé des nouveautés, ce guide permanent, le numéro de version et le cache hors ligne. L’application affiche les nouveautés une seule fois par version sur chaque appareil.</p><div id="guideReleaseNotes" class="release-notes-inline"></div></section>
+        <section class="panel button-stack"><button id="guideReplayWelcomeBtn" class="primary-btn wide" type="button">Revoir l’introduction</button><button id="guideReleaseBtn" class="secondary-btn wide" type="button">Afficher les nouveautés V1.0</button></section>
+        <div class="legal-note">Outil d’organisation uniquement. Les textes officiels et les instructions de la préfecture demeurent la référence.</div>
+      </section>
+
+      <section id="view-settings" class="view" data-view="settings">
+        <div class="page-title"><div><p class="eyebrow">DONNÉES LOCALES</p><h2>Sauvegarde avancée</h2></div><button class="mini-btn" data-nav="tools" type="button">Retour</button></div>
+        <section class="panel privacy-panel"><h3>Où sont les données ?</h3><p>Dans le stockage local du navigateur utilisé sur cet appareil. Les saisies sont enregistrées automatiquement. Une suppression des données du navigateur peut les effacer : exportez régulièrement une sauvegarde JSON.</p><div class="storage-meter"><div><span id="storageUsedBar"></span></div><small id="storageUsedLabel">Calcul en cours…</small></div></section>
+        <div class="dashboard-grid">
+          <section class="panel button-stack"><h3>Sauvegarde complète</h3><button id="exportDataBtn" class="primary-btn wide" type="button">Exporter la sauvegarde JSON</button><label class="secondary-btn wide file-label">Importer une sauvegarde JSON<input id="importDataInput" type="file" accept="application/json"></label><button id="createSnapshotBtn" class="secondary-btn wide" type="button">Créer un point de restauration local</button></section>
+          <section class="panel"><div class="section-head"><h3>Points de restauration</h3><span id="snapshotCount" class="date-pill">0</span></div><div id="snapshotList" class="snapshot-list"></div></section>
+        </div>
+        <section class="panel form-panel"><h3>Options</h3><div class="setting-row"><div><b>Point de restauration quotidien</b><small>Créé automatiquement au premier enregistrement de la journée.</small></div><label class="switch"><input id="autoSnapshotToggle" type="checkbox" checked><span></span></label></div><div class="setting-row"><div><b>Confirmation avant suppression</b><small>Évite les suppressions accidentelles dans le carnet et l’agenda.</small></div><label class="switch"><input id="confirmDeleteToggle" type="checkbox" checked><span></span></label></div></section>
+        <section class="panel button-stack"><button id="resetDataBtn" class="danger-btn wide" type="button">Réinitialiser toutes les données</button></section>
+        <section class="panel button-stack"><button id="replayWelcomeBtn" class="secondary-btn wide" type="button">Revoir l’écran de bienvenue</button><button id="showReleaseNotesBtn" class="secondary-btn wide" type="button">Voir les nouveautés de la V1.0</button></section>
+        <section class="panel app-info"><span>Cap Sénat 68</span><strong>Version 1.0</strong><small>Application statique · GitHub Pages · données locales et autosauvegardées</small></section>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Navigation principale">
+      <button class="active" data-nav="home" type="button"><span>⌂</span><small>Accueil</small></button>
+      <button data-nav="territory" type="button"><span>◎</span><small>Territoire</small></button>
+      <button data-nav="journal" type="button"><span>✎</span><small>Carnet</small></button>
+      <button data-nav="agenda" type="button"><span>□</span><small>Agenda</small></button>
+      <button data-nav="tools" type="button"><span>⋯</span><small>Outils</small></button>
+    </nav>
+  </div>
+
+
+  <div id="experienceOverlay" class="experience-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="experienceTitle">
+    <div class="experience-card">
+      <div class="experience-brand"><span class="tricolor-mark"><i></i><i></i><i></i></span><small id="experienceKicker">CAP SÉNAT 68</small></div>
+      <button id="experienceCloseBtn" class="experience-close" type="button" aria-label="Fermer">×</button>
+      <div id="experienceContent"></div>
+      <div id="experienceDots" class="experience-dots"></div>
+      <div class="experience-actions"><button id="experienceBackBtn" class="secondary-btn" type="button">Précédent</button><button id="experienceNextBtn" class="primary-btn" type="button">Continuer</button></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

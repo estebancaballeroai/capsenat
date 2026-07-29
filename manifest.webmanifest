@@ -1,0 +1,12 @@
+{
+  "name": "Cap Sénat 68",
+  "short_name": "Sénat 68",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f5f8",
+  "theme_color": "#0b1f3a",
+  "lang": "fr",
+  "description": "Application locale de pilotage d'une campagne sénatoriale dans le Haut-Rhin : territoire, équipe, visites, agenda, RETEX, documents et exports.",
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}

@@ -1,0 +1,18 @@
+REGLE OBLIGATOIRE POUR CHAQUE MONTEE DE VERSION
+
+A chaque nouvelle version, mettre à jour ensemble :
+1. APP_VERSION dans app.js.
+2. RELEASE_NOTES dans app.js avec un résumé clair des nouveautés.
+3. WELCOME_SLIDES si les parties ou le fonctionnement de l’application changent.
+4. La page « Guide de Cap Sénat 68 » dans index.html.
+5. Le numéro de version visible dans index.html et README.txt.
+6. Le nom du cache CACHE dans sw.js pour forcer la mise à jour hors ligne.
+7. Le nom du fichier ZIP livré.
+8. Les tests de navigation, formulaires, sauvegarde, imports et exports.
+
+Le mécanisme LAST_SEEN_VERSION_KEY affiche automatiquement les nouveautés une seule fois par version et par navigateur. Ne pas supprimer ce mécanisme lors d’une refonte.
+
+COMPATIBILITE DES DONNEES
+- Conserver ou migrer les anciennes clés localStorage.
+- Ne jamais écraser silencieusement les données existantes.
+- Vérifier l’import des sauvegardes JSON des versions précédentes.
