@@ -1,4 +1,4 @@
-CAP SENAT 68 — VERSION 1.0
+CAP SENAT 68 — VERSION 1.1
 Application statique locale pour GitHub Pages
 
 PUBLICATION SUR GITHUB PAGES
@@ -27,18 +27,14 @@ DONNEES ET CONFIDENTIALITE
 - Une suppression des données du navigateur peut effacer les informations : exportez régulièrement une sauvegarde JSON.
 - Les documents importés sont lus localement ; seul leur texte extrait peut être conservé dans le navigateur.
 
-NOUVEAUTES V1.0
-- Direction artistique bleu nuit, blanc et rouge profond.
-- Ecran de bienvenue au premier lancement.
-- Résumé des nouveautés affiché une seule fois à chaque version.
-- Guide permanent intégré dans l’application.
-- Mode liste collective facultatif avec six candidats.
-- Attribution d’une ou plusieurs personnes aux visites et tournées.
-- Partage des missions par le menu du téléphone ou copie de secours.
-- Vue « Ma journée » et export Word individuel.
-- Tableau de bord collectif et détection des visites non attribuées.
-- Exports Excel enrichis avec candidats et affectations.
-- Migration automatique des données des versions 0.1 et 0.2.
+NOUVEAUTES V1.1
+- Calendrier mensuel directement dans le tableau de bord.
+- Affichage automatique des dates saisies dans l’agenda.
+- Commune ou lieu visible dans chaque journée occupée.
+- Navigation mois précédent, mois suivant et retour à aujourd’hui.
+- Détail des actions d’une date avec accès direct à la modification.
+- Introduction, nouveautés et guide permanent actualisés.
+- Migration automatique des données de la V1.0 et des versions antérieures.
 
 INSTALLATION SUR TELEPHONE
 Après ouverture de la page GitHub Pages, utilisez « Ajouter à l’écran d’accueil » dans le navigateur. L’application peut ensuite fonctionner hors connexion après le premier chargement complet.

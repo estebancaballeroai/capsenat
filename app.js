@@ -1,23 +1,23 @@
 'use strict';
 
-const APP_VERSION = '1.0';
-const STORAGE_KEY = 'cap-senat-68-v10';
-const OLD_STORAGE_KEYS = ['cap-senat-68-v02','cap-senat-68-v01'];
-const DRAFT_KEY = 'cap-senat-68-drafts-v10';
-const OLD_DRAFT_KEYS = ['cap-senat-68-drafts-v02'];
-const SNAPSHOT_KEY = 'cap-senat-68-snapshots-v10';
-const OLD_SNAPSHOT_KEYS = ['cap-senat-68-snapshots-v02'];
+const APP_VERSION = '1.1';
+const STORAGE_KEY = 'cap-senat-68-v11';
+const OLD_STORAGE_KEYS = ['cap-senat-68-v10','cap-senat-68-v02','cap-senat-68-v01'];
+const DRAFT_KEY = 'cap-senat-68-drafts-v11';
+const OLD_DRAFT_KEYS = ['cap-senat-68-drafts-v10','cap-senat-68-drafts-v02'];
+const SNAPSHOT_KEY = 'cap-senat-68-snapshots-v11';
+const OLD_SNAPSHOT_KEYS = ['cap-senat-68-snapshots-v10','cap-senat-68-snapshots-v02'];
 const LAST_AUTO_SNAPSHOT_KEY = 'cap-senat-68-last-auto-snapshot';
 const ONBOARDING_KEY = 'cap-senat-68-onboarding-complete';
 const LAST_SEEN_VERSION_KEY = 'cap-senat-68-last-seen-version';
 
 const RELEASE_NOTES = {
-  '1.0': [
-    ['◆','Liste collective','Ajout des candidats, attribution facultative des visites et suivi de la charge terrain.'],
-    ['↗','Partage des missions','Partage système sur téléphone, copie de secours et feuilles de route Word par candidat.'],
-    ['⌂','Nouvel accueil','Tableau de bord enrichi avec couverture, activité, équipe et visites non attribuées.'],
-    ['?','Bienvenue et guide','Introduction au premier lancement, nouveautés affichées une fois par version et aide permanente.'],
-    ['🔒','Données maîtrisées','Autosauvegarde locale, sauvegardes JSON, imports locaux et exports Word, Excel, CSV et ICS.']
+  '1.1': [
+    ['□','Calendrier mensuel','Le tableau de bord affiche désormais les dates saisies, les communes ou lieux et le détail de chaque journée.'],
+    ['‹','Navigation rapide','Passez d’un mois à l’autre, revenez à aujourd’hui et ouvrez directement une action pour la modifier.'],
+    ['⌂','Accueil plus opérationnel','Les prochaines visites restent visibles dans la liste courte, complétées par une vision mensuelle de toute la campagne.'],
+    ['?','Explications actualisées','L’introduction, les nouveautés et le guide permanent décrivent le nouveau calendrier de la V1.1.'],
+    ['↺','Compatibilité conservée','Les données, candidats, visites, RETEX et réglages de la V1.0 sont repris automatiquement.']
   ]
 };
 const ELECTION_DATE = new Date('2026-09-27T08:00:00+02:00');
@@ -75,12 +75,14 @@ let reportHtmlCache = '';
 let experienceMode = 'welcome';
 let experienceStep = 0;
 let experienceSlides = [];
+let homeCalendarCursor = null;
+let homeCalendarSelected = null;
 
 const WELCOME_SLIDES = [
-  {title:'Bienvenue dans Cap Sénat 68',text:'Une application simple pour piloter une campagne sénatoriale dans le Haut-Rhin, depuis un téléphone ou un ordinateur.',features:[['◎','Territoire','Suivre les communes à faire, planifiées et visitées.'],['□','Agenda','Organiser les visites, tournées et échéances.'],['✎','Carnet','Conserver les échanges non nominatifs et les RETEX.'],['▤','Documents','Créer des exports Word, Excel, CSV et ICS.']]},
+  {title:'Bienvenue dans Cap Sénat 68',text:'Une application simple pour piloter une campagne sénatoriale dans le Haut-Rhin, depuis un téléphone ou un ordinateur.',features:[['◎','Territoire','Suivre les communes à faire, planifiées et visitées.'],['□','Agenda et calendrier','Saisir les visites puis les retrouver par date et commune sur l’accueil.'],['✎','Carnet','Conserver les échanges non nominatifs et les RETEX.'],['▤','Documents','Créer des exports Word, Excel, CSV et ICS.']]},
   {title:'Vos données restent sur cet appareil',text:'L’application fonctionne sans compte et sans base de données distante.',privacy:'Les saisies sont autosauvegardées dans le navigateur. GitHub Pages héberge seulement les fichiers de l’application. Pensez à exporter régulièrement une sauvegarde JSON.'},
   {title:'Un mode collectif, seulement si nécessaire',text:'Vous pouvez utiliser Cap Sénat 68 seul, ou activer le mode liste collective.',features:[['◆','Six candidats','Ajoutez les noms et positions de la liste.'],['↗','Visites réparties','Affectez une ou plusieurs personnes à chaque mission.'],['☰','Ma journée','Générez et partagez une feuille de route individuelle.'],['—','Toujours facultatif','Aucun champ d’équipe ne bloque le mode simple.']]},
-  {title:'Un cycle de campagne très court',text:'Marquez une commune, planifiez la visite, notez l’enseignement utile et produisez les documents de suivi.',features:[['1','Planifier','Territoire ou générateur de tournée.'],['2','Réaliser','Agenda et partage de mission.'],['3','Capitaliser','Échange rapide ou RETEX.'],['4','Piloter','Tableau de bord et exports.']]}
+  {title:'Un cycle de campagne très court',text:'Marquez une commune, planifiez la visite, retrouvez-la dans le calendrier mensuel, notez l’enseignement utile et produisez les documents de suivi.',features:[['1','Planifier','Territoire ou générateur de tournée.'],['2','Réaliser','Agenda et partage de mission.'],['3','Capitaliser','Échange rapide ou RETEX.'],['4','Piloter','Tableau de bord et exports.']]}
 ];
 
 function defaultState() {
@@ -217,7 +219,69 @@ function renderHome() {
   const next=DEADLINES.find(d=>new Date(d.date)>=now)||DEADLINES.at(-1);document.getElementById('nextDeadlineTitle').textContent=next.title;document.getElementById('nextDeadlineBadge').textContent=formatDate(next.date,{day:'numeric',month:'short'});document.getElementById('nextDeadlineText').textContent=next.text;
   const upcoming=[...state.events].filter(e=>new Date(e.date+'T'+(e.time||'00:00'))>=now).sort(eventSort).slice(0,4);document.getElementById('homeAgenda').innerHTML=upcoming.length?upcoming.map(eventCompactHtml).join(''):'<div class="empty">Aucune action prévue. Ajoutez une visite ou générez une tournée.</div>';
   const recentRetex=[...state.retex].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,4);document.getElementById('homeRetex').innerHTML=recentRetex.length?recentRetex.map(r=>`<div class="compact-item"><div class="date-box"><b>${new Date(r.date+'T12:00:00').getDate()}</b><small>${formatDate(r.date+'T12:00:00',{month:'short'})}</small></div><div><p><strong>${esc(r.title)}</strong></p><small class="muted">${esc(r.category)} · ${esc(r.sector)}</small></div><span>›</span></div>`).join(''):'<div class="empty">Aucune note RETEX. Le carnet peut commencer dès le premier déplacement.</div>';
-  renderCoverageCharts();renderExchangeTypeChart();renderActivityChart();renderHomeTeam();
+  renderCoverageCharts();renderExchangeTypeChart();renderActivityChart();renderHomeCalendar();renderHomeTeam();
+}
+
+
+function isoFromLocalDate(date){const local=new Date(date.getTime()-date.getTimezoneOffset()*60000);return local.toISOString().slice(0,10);}
+function calendarEventPlace(event){
+  const location=String(event.location||'').trim();
+  if(location)return location;
+  return String(event.title||event.type||'Action').trim();
+}
+function ensureHomeCalendarState(){
+  if(homeCalendarCursor&&homeCalendarSelected)return;
+  const today=todayIso();
+  const next=[...state.events].filter(e=>e.date>=today).sort(eventSort)[0];
+  const seed=next?.date||today;
+  homeCalendarCursor=seed.slice(0,7)+'-01';
+  homeCalendarSelected=seed;
+}
+function shiftHomeCalendar(monthDelta){
+  ensureHomeCalendarState();
+  const cursor=new Date(homeCalendarCursor+'T12:00:00');
+  cursor.setMonth(cursor.getMonth()+monthDelta,1);
+  homeCalendarCursor=isoFromLocalDate(cursor).slice(0,7)+'-01';
+  homeCalendarSelected=homeCalendarCursor;
+  renderHomeCalendar();
+}
+function resetHomeCalendar(){
+  const today=todayIso();
+  homeCalendarCursor=today.slice(0,7)+'-01';
+  homeCalendarSelected=today;
+  renderHomeCalendar();
+}
+function selectHomeCalendarDay(iso){
+  homeCalendarSelected=iso;
+  if(homeCalendarCursor?.slice(0,7)!==iso.slice(0,7))homeCalendarCursor=iso.slice(0,7)+'-01';
+  renderHomeCalendar();
+}
+function calendarDetailHtml(event){
+  const names=candidateNames(event.assigneeIds);
+  return `<article class="calendar-detail-item"><div class="calendar-detail-time"><b>${esc(event.time||'—')}</b><small>${esc(event.type||'Action')}</small></div><div><h4>${esc(event.title)}</h4><p><strong>${esc(calendarEventPlace(event))}</strong>${event.note?`<br>${esc(event.note)}`:''}</p>${state.settings.teamMode?`<div class="assignee-line">${names.length?names.map(n=>`<span class="assignee-tag">${esc(n)}</span>`).join(''):'<span class="assignee-tag none">Non attribuée</span>'}</div>`:''}</div><button class="mini-btn" data-edit-event="${event.id}" type="button">Modifier</button></article>`;
+}
+function renderHomeCalendar(){
+  const grid=document.getElementById('homeCalendarGrid'),label=document.getElementById('homeCalendarLabel'),details=document.getElementById('homeCalendarDetails');
+  if(!grid||!label||!details)return;
+  ensureHomeCalendarState();
+  const cursor=new Date(homeCalendarCursor+'T12:00:00');
+  const year=cursor.getFullYear(),month=cursor.getMonth();
+  label.textContent=new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric'}).format(cursor).replace(/^./,c=>c.toUpperCase());
+  const first=new Date(year,month,1,12,0,0);const mondayOffset=(first.getDay()+6)%7;
+  const eventsByDate=new Map();
+  [...state.events].sort(eventSort).forEach(event=>{if(!eventsByDate.has(event.date))eventsByDate.set(event.date,[]);eventsByDate.get(event.date).push(event);});
+  const today=todayIso();let html='';
+  for(let i=0;i<42;i++){
+    const date=new Date(year,month,1-mondayOffset+i,12,0,0);const iso=isoFromLocalDate(date);const events=eventsByDate.get(iso)||[];
+    const inMonth=date.getMonth()===month,isToday=iso===today,isSelected=iso===homeCalendarSelected;
+    const eventPreview=events.slice(0,2).map(event=>{const place=calendarEventPlace(event);const visit=isVisitEvent(event);return `<span class="calendar-event-chip ${visit?'visit':'action'}" title="${esc(event.title+' — '+place)}"><b>${esc(event.time||'')}</b><span>${esc(place)}</span></span>`;}).join('');
+    const extra=events.length>2?`<span class="calendar-more">+${events.length-2} autre${events.length-2>1?'s':''}</span>`:'';
+    html+=`<button class="calendar-day ${inMonth?'':'outside'} ${isToday?'today':''} ${isSelected?'selected':''} ${events.length?'has-events':''}" data-calendar-date="${iso}" type="button" role="gridcell" aria-label="${formatDate(iso+'T12:00:00',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}, ${events.length} action${events.length>1?'s':''}"><span class="calendar-day-number">${date.getDate()}</span><span class="calendar-events">${eventPreview}${extra}</span></button>`;
+  }
+  grid.innerHTML=html;
+  const selectedEvents=(eventsByDate.get(homeCalendarSelected)||[]).sort(eventSort);
+  const selectedLabel=formatDate(homeCalendarSelected+'T12:00:00',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  details.innerHTML=`<div class="calendar-details-head"><div><p class="eyebrow">JOUR SÉLECTIONNÉ</p><h4>${esc(selectedLabel.replace(/^./,c=>c.toUpperCase()))}</h4></div><span class="date-pill">${selectedEvents.length} action${selectedEvents.length>1?'s':''}</span></div>${selectedEvents.length?`<div class="calendar-detail-list">${selectedEvents.map(calendarDetailHtml).join('')}</div>`:'<div class="empty calendar-empty">Aucune action ce jour-là. Utilisez l’agenda pour ajouter une visite ou une réunion.</div>'}`;
 }
 
 function renderCoverageCharts() {
@@ -455,6 +519,7 @@ function bindEvents() {
     const delCand=e.target.closest('[data-delete-candidate]');if(delCand){deleteCandidate(delCand.dataset.deleteCandidate);return;}
     const toggleAssignee=e.target.closest('[data-toggle-event-assignee]');if(toggleAssignee){const[eventId,candidateId]=toggleAssignee.dataset.toggleEventAssignee.split(':');toggleEventAssignee(eventId,candidateId);return;}
     const shareEv=e.target.closest('[data-share-event]');if(shareEv){shareEvent(shareEv.dataset.shareEvent);return;}
+    const calendarDay=e.target.closest('[data-calendar-date]');if(calendarDay){selectHomeCalendarDay(calendarDay.dataset.calendarDate);return;}
     const editEv=e.target.closest('[data-edit-event]');if(editEv){editEvent(editEv.dataset.editEvent);return;}
   });
   document.addEventListener('input',e=>{if(e.target.matches('[data-sim-name],[data-sim-votes]')){clearTimeout(bindEvents.simTimer);bindEvents.simTimer=setTimeout(syncSimInputs,180);}});
@@ -467,6 +532,7 @@ function bindEvents() {
   document.getElementById('cancelExchangeEditBtn').addEventListener('click',clearExchangeForm);document.getElementById('cancelEventEditBtn').addEventListener('click',clearEventForm);document.getElementById('cancelCandidateEditBtn').addEventListener('click',clearCandidateForm);document.getElementById('cancelRetexEditBtn').addEventListener('click',clearRetexForm);document.getElementById('clearExchangeDraftBtn').addEventListener('click',clearExchangeForm);document.getElementById('clearRetexDraftBtn').addEventListener('click',clearRetexForm);document.getElementById('clearEventDraftBtn').addEventListener('click',clearEventForm);
   document.getElementById('addRouteCommuneBtn').addEventListener('click',addRouteCommune);document.getElementById('routeCommuneSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addRouteCommune();}});document.getElementById('generateRouteBtn').addEventListener('click',generateRoute);document.getElementById('saveRouteBtn').addEventListener('click',saveRouteToAgenda);document.getElementById('copyRouteBtn').addEventListener('click',copyRoute);
   document.getElementById('exportIcsBtn').addEventListener('click',exportIcs);document.getElementById('exportIcsBtn2').addEventListener('click',exportIcs);
+  document.getElementById('calendarPrevBtn').addEventListener('click',()=>shiftHomeCalendar(-1));document.getElementById('calendarNextBtn').addEventListener('click',()=>shiftHomeCalendar(1));document.getElementById('calendarTodayBtn').addEventListener('click',resetHomeCalendar);
   document.getElementById('addListBtn').addEventListener('click',()=>{syncSimInputs();state.simLists.push({name:`Liste ${String.fromCharCode(65+state.simLists.length)}`,votes:0});saveState();renderSimRows();});document.getElementById('runSimulationBtn').addEventListener('click',runSimulation);
   document.getElementById('previewReportBtn').addEventListener('click',previewReport);document.getElementById('downloadWordBtn').addEventListener('click',downloadWord);document.getElementById('closePreviewBtn').addEventListener('click',()=>document.getElementById('reportPreviewPanel').classList.add('hidden'));document.getElementById('exportExcelBtn').addEventListener('click',exportExcel);document.getElementById('exportCsvBtn').addEventListener('click',exportJournalCsv);
   const importInput=document.getElementById('documentImportInput'),drop=document.getElementById('documentDropZone');importInput.addEventListener('change',e=>{if(e.target.files[0])handleDocumentFile(e.target.files[0]);e.target.value='';});['dragenter','dragover'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.add('dragover');}));['dragleave','drop'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.remove('dragover');}));drop.addEventListener('drop',e=>{const file=e.dataTransfer.files[0];if(file)handleDocumentFile(file);});

@@ -8,7 +8,7 @@ A chaque nouvelle version, mettre à jour ensemble :
 5. Le numéro de version visible dans index.html et README.txt.
 6. Le nom du cache CACHE dans sw.js pour forcer la mise à jour hors ligne.
 7. Le nom du fichier ZIP livré.
-8. Les tests de navigation, formulaires, sauvegarde, imports et exports.
+8. Les tests de navigation, formulaires, calendrier du tableau de bord, sauvegarde, imports et exports.
 
 Le mécanisme LAST_SEEN_VERSION_KEY affiche automatiquement les nouveautés une seule fois par version et par navigateur. Ne pas supprimer ce mécanisme lors d’une refonte.
 

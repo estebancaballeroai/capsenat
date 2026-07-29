@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b1f3a">
-  <meta name="description" content="Application locale de pilotage d’une campagne sénatoriale dans le Haut-Rhin : territoire, équipe, visites, agenda, RETEX, documents et exports.">
-  <title>Cap Sénat 68 — V1.0</title>
+  <meta name="description" content="Application locale de pilotage d’une campagne sénatoriale dans le Haut-Rhin : territoire, calendrier, équipe, visites, agenda, RETEX, documents et exports.">
+  <title>Cap Sénat 68 — V1.1</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -70,6 +70,23 @@
         <section class="panel chart-panel">
           <div class="section-head"><div><p class="eyebrow">RYTHME</p><h3>Échanges sur 14 jours</h3></div><span class="muted">quantité déclarée</span></div>
           <svg id="activityChart" class="activity-chart" viewBox="0 0 760 220" preserveAspectRatio="none" aria-label="Activité des échanges sur 14 jours"></svg>
+        </section>
+
+
+        <section class="panel campaign-calendar-panel">
+          <div class="section-head calendar-head">
+            <div><p class="eyebrow">CALENDRIER DE CAMPAGNE</p><h3 id="homeCalendarLabel">Mois</h3></div>
+            <div class="calendar-controls" aria-label="Navigation du calendrier">
+              <button id="calendarPrevBtn" class="mini-btn calendar-arrow" type="button" aria-label="Mois précédent">‹</button>
+              <button id="calendarTodayBtn" class="mini-btn" type="button">Aujourd’hui</button>
+              <button id="calendarNextBtn" class="mini-btn calendar-arrow" type="button" aria-label="Mois suivant">›</button>
+              <button class="mini-btn" data-nav="agenda" type="button">Agenda complet</button>
+            </div>
+          </div>
+          <p class="calendar-help">Les visites et actions saisies dans l’agenda apparaissent automatiquement avec leur commune ou leur lieu. Touchez une date pour afficher le détail.</p>
+          <div class="calendar-weekdays" aria-hidden="true"><span>Lun.</span><span>Mar.</span><span>Mer.</span><span>Jeu.</span><span>Ven.</span><span>Sam.</span><span>Dim.</span></div>
+          <div id="homeCalendarGrid" class="campaign-calendar-grid" role="grid" aria-label="Calendrier mensuel de campagne"></div>
+          <div id="homeCalendarDetails" class="calendar-day-details"></div>
         </section>
 
         <section id="homeTeamPanel" class="panel chart-panel team-only hidden">
@@ -359,19 +376,20 @@
 
 
       <section id="view-guide" class="view" data-view="guide">
-        <div class="page-title"><div><p class="eyebrow">AIDE PERMANENTE</p><h2>Guide de Cap Sénat 68</h2></div><span class="date-pill">V1.0</span></div>
+        <div class="page-title"><div><p class="eyebrow">AIDE PERMANENTE</p><h2>Guide de Cap Sénat 68</h2></div><span class="date-pill">V1.1</span></div>
         <section class="guide-hero"><div><span class="badge">Application locale</span><h3>Organiser la campagne sans créer un fichier nominatif des grands électeurs</h3><p>Cap Sénat 68 suit les communes, les visites, l’équipe, l’agenda et les enseignements de campagne. Toutes les saisies sont automatiquement conservées dans le navigateur utilisé.</p></div></section>
         <div class="guide-grid">
           <article class="panel guide-card"><span>1</span><h3>Commencer</h3><p>Dans <b>Territoire</b>, passez les communes de « À faire » à « Planifiée », puis « Visitée ». Utilisez le tableau de bord pour repérer les secteurs moins couverts.</p></article>
-          <article class="panel guide-card"><span>2</span><h3>Planifier</h3><p>Ajoutez les visites dans <b>Agenda</b> ou créez une tournée. Les brouillons sont enregistrés dès la saisie, même avant validation du formulaire.</p></article>
+          <article class="panel guide-card"><span>2</span><h3>Planifier et visualiser</h3><p>Ajoutez les visites dans <b>Agenda</b> ou créez une tournée. Le calendrier mensuel de l’accueil reprend automatiquement les dates, communes et lieux saisis. Touchez un jour pour consulter ou modifier ses actions.</p></article>
           <article class="panel guide-card"><span>3</span><h3>Capitaliser</h3><p>Le <b>Carnet</b> conserve des échanges non nominatifs et des RETEX : faits observés, enseignements, décisions et actions à mener.</p></article>
           <article class="panel guide-card"><span>4</span><h3>Travailler en liste</h3><p>Le mode collectif est facultatif. Ajoutez les six candidats, attribuez les visites et partagez une journée ou une mission par le menu de partage du téléphone.</p></article>
         </div>
         <section class="panel"><h3>Fonctionnement des données locales</h3><div class="rule-grid"><article><b>Autosauvegarde</b><p>Chaque saisie et chaque modification sont enregistrées dans le stockage local du navigateur.</p></article><article><b>Pas de serveur</b><p>L’application n’envoie pas vos données à GitHub ni à un service distant. GitHub Pages ne sert que les fichiers de l’application.</p></article><article><b>Sauvegarde manuelle</b><p>Exportez régulièrement le fichier JSON complet, surtout avant de changer de téléphone ou de navigateur.</p></article><article><b>Documents importés</b><p>Le texte est extrait localement. Les fichiers originaux ne sont pas téléversés.</p></article></div></section>
         <section class="panel"><h3>Partager une visite</h3><ol class="guide-steps"><li>Créez ou modifiez une visite dans l’agenda.</li><li>Attribuez un ou plusieurs candidats si le mode collectif est activé.</li><li>Dans la liste des actions, utilisez <b>Partager</b>. Sur téléphone, le menu système permet notamment WhatsApp, e-mail ou messagerie.</li><li>À défaut de partage système, le texte de mission est copié dans le presse-papiers.</li></ol></section>
+        <section class="panel"><h3>Calendrier du tableau de bord</h3><ol class="guide-steps"><li>Chaque action validée dans <b>Agenda</b> est placée au bon jour.</li><li>La case affiche en priorité la commune ou le lieu saisi, ainsi que l’heure lorsqu’elle existe.</li><li>Utilisez les flèches pour changer de mois et le bouton <b>Aujourd’hui</b> pour revenir au mois courant.</li><li>Touchez une date pour voir toutes les actions du jour, puis utilisez <b>Modifier</b> pour ouvrir la fiche correspondante.</li></ol></section>
         <section class="panel"><h3>Exports et documents</h3><p>Le module Documents produit un classeur Excel, le carnet CSV, l’agenda ICS et plusieurs documents Word : rapport de campagne, brief hebdomadaire, bilan territorial, planning de la liste ou feuille de route individuelle.</p></section>
         <section class="panel"><h3>Règle de mise à jour</h3><p>À chaque montée de version, Cap Sénat 68 doit mettre à jour simultanément : l’écran de bienvenue, le résumé des nouveautés, ce guide permanent, le numéro de version et le cache hors ligne. L’application affiche les nouveautés une seule fois par version sur chaque appareil.</p><div id="guideReleaseNotes" class="release-notes-inline"></div></section>
-        <section class="panel button-stack"><button id="guideReplayWelcomeBtn" class="primary-btn wide" type="button">Revoir l’introduction</button><button id="guideReleaseBtn" class="secondary-btn wide" type="button">Afficher les nouveautés V1.0</button></section>
+        <section class="panel button-stack"><button id="guideReplayWelcomeBtn" class="primary-btn wide" type="button">Revoir l’introduction</button><button id="guideReleaseBtn" class="secondary-btn wide" type="button">Afficher les nouveautés V1.1</button></section>
         <div class="legal-note">Outil d’organisation uniquement. Les textes officiels et les instructions de la préfecture demeurent la référence.</div>
       </section>
 
@@ -384,8 +402,8 @@
         </div>
         <section class="panel form-panel"><h3>Options</h3><div class="setting-row"><div><b>Point de restauration quotidien</b><small>Créé automatiquement au premier enregistrement de la journée.</small></div><label class="switch"><input id="autoSnapshotToggle" type="checkbox" checked><span></span></label></div><div class="setting-row"><div><b>Confirmation avant suppression</b><small>Évite les suppressions accidentelles dans le carnet et l’agenda.</small></div><label class="switch"><input id="confirmDeleteToggle" type="checkbox" checked><span></span></label></div></section>
         <section class="panel button-stack"><button id="resetDataBtn" class="danger-btn wide" type="button">Réinitialiser toutes les données</button></section>
-        <section class="panel button-stack"><button id="replayWelcomeBtn" class="secondary-btn wide" type="button">Revoir l’écran de bienvenue</button><button id="showReleaseNotesBtn" class="secondary-btn wide" type="button">Voir les nouveautés de la V1.0</button></section>
-        <section class="panel app-info"><span>Cap Sénat 68</span><strong>Version 1.0</strong><small>Application statique · GitHub Pages · données locales et autosauvegardées</small></section>
+        <section class="panel button-stack"><button id="replayWelcomeBtn" class="secondary-btn wide" type="button">Revoir l’écran de bienvenue</button><button id="showReleaseNotesBtn" class="secondary-btn wide" type="button">Voir les nouveautés de la V1.1</button></section>
+        <section class="panel app-info"><span>Cap Sénat 68</span><strong>Version 1.1</strong><small>Application statique · GitHub Pages · données locales et autosauvegardées</small></section>
       </section>
     </main>
 
